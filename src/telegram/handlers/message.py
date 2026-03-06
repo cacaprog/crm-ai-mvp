@@ -82,6 +82,21 @@ async def handle_message(db: AsyncSession, telegram_id: str, chat_id: str, text:
             role=data.get("role"),
         )
 
+    elif action == "create_deal":
+        from src.models import Deal
+        from src.services.contact_service import find_contact_by_name_or_email
+        contact = await find_contact_by_name_or_email(db, data.get("contact_query", ""))
+        if contact:
+            try:
+                stage = DealStage(data.get("stage", "lead"))
+            except ValueError:
+                stage = DealStage.lead
+            deal = Deal(contact_id=contact.id, owner_id=user.id, stage=stage)
+            db.add(deal)
+            await db.commit()
+        else:
+            reply = f"Could not find contact matching '{data.get('contact_query', '')}'."
+
     elif action == "draft_email":
         deal = await find_deal_by_contact_query(db, data.get("deal_query", ""))
         if deal and user.gmail_token:
@@ -125,7 +140,7 @@ async def _handle_email_approval(db, telegram_id: str, chat_id: str, text: str, 
     if text.strip().lower() in ("yes", "send", "ok", "y"):
         if user.gmail_token:
             from src.google.gmail import send_email  # Task 8
-            send_email(user.gmail_token, pending["to"], pending["subject"], pending["body"])
+            await send_email(user.gmail_token, pending["to"], pending["subject"], pending["body"])
             if pending.get("deal_id"):
                 content = f"To: {pending['to']}\nSubject: {pending['subject']}\n\n{pending['body']}"
                 await log_activity(db, pending["deal_id"], ActivityType.email, content, user.id)
