@@ -7,3 +7,9 @@ dist/
 build/
 *.egg
 .venv/
+.DS_Store
+*.log
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

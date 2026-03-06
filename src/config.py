@@ -1,4 +1,7 @@
+from functools import lru_cache
+
 from pydantic_settings import BaseSettings
+
 
 class Settings(BaseSettings):
     database_url: str
@@ -9,7 +12,12 @@ class Settings(BaseSettings):
     google_redirect_uri: str
     app_base_url: str
 
-    class Config:
-        env_file = ".env"
+    model_config = {"env_file": ".env"}  # pydantic-settings v2 style
 
-settings = Settings()
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
