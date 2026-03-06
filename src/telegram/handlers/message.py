@@ -30,6 +30,12 @@ async def handle_message(db: AsyncSession, telegram_id: str, chat_id: str, text:
     if telegram_id in PENDING_EMAILS:
         return await _handle_email_approval(db, telegram_id, chat_id, text, user)
 
+    # Handle active import session
+    from src.telegram.handlers.import_handler import IMPORT_SESSIONS, handle_import_message
+    if telegram_id in IMPORT_SESSIONS:
+        await handle_import_message(db, telegram_id, chat_id, text, user.id)
+        return {"ok": True}
+
     # Build context for Claude
     deals = await list_open_deals(db)
     tasks = await get_tasks_for_user(db, user.id)
