@@ -90,6 +90,7 @@ async def log_activity(
     )
     db.add(activity)
     await db.commit()
+    await db.refresh(activity)
     return activity
 
 
